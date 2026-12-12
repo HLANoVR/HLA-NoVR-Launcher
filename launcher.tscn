@@ -133,7 +133,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = 285.0
-offset_top = 426.0
+offset_top = 390.0
 offset_right = 635.0
 offset_bottom = 550.0
 grow_horizontal = 2
@@ -149,6 +149,10 @@ offset_left = 200.0
 offset_right = 230.0
 offset_bottom = 30.0
 text = "Default menu"
+
+[node name="HideVersion" type="CheckBox" parent="Content/VBoxContainer2"]
+layout_mode = 2
+text = "Hide in-game version"
 
 [node name="LabelModBranch" type="Label" parent="Content/VBoxContainer2"]
 layout_mode = 2

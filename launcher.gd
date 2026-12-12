@@ -93,6 +93,8 @@ func _ready() -> void:
 		var game_menu_launch_option := "+hlvr_main_menu_delay 999999 +hlvr_main_menu_delay_with_intro 999999 +hlvr_main_menu_delay_with_intro_and_saves 999999 "
 		if mod_use_default_game_menu:
 			game_menu_launch_option = "-defaultmenu "
+		if $Content/VBoxContainer2/HideVersion.button_pressed and "-noversioninfo" not in custom_launch_options.text.split(" "):
+			game_menu_launch_option += "-noversioninfo "
 		OS.shell_open("steam://run/546560// -novr +vr_enable_fake_vr 1 -condebug " + game_menu_launch_option + custom_launch_options.text + " -window")
 		if mod_use_default_game_menu == false:
 			game_menu = GAME_MENU_SCENE.instantiate()
@@ -266,6 +268,13 @@ func setup_config() -> void:
 			"mute",
 			mute.button_pressed
 		)
+		config.save(CONFIG_PATH)
+	)
+
+	var hide_version: CheckBox = $Content/VBoxContainer2/HideVersion
+	hide_version.button_pressed = config.get_value("Launcher", "hide_version", false)
+	hide_version.toggled.connect(func(enabled: bool):
+		config.set_value("Launcher", "hide_version", enabled)
 		config.save(CONFIG_PATH)
 	)
 
