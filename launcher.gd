@@ -8,7 +8,7 @@ signal mod_ready_to_play
 signal file_dialog_installation_closed
 
 const CONFIG_PATH = "user://config.ini"
-const GAME_MENU_SCENE = preload("res://game_menu.tscn")
+const GAME_MENU_PATH = "res://game_menu.tscn"
 const ICON_MUTE = preload("res://icons/mute.svg")
 const ICON_VOLUME = preload("res://icons/volume.svg")
 const GITHUB_USER = "HLANoVR"
@@ -95,7 +95,7 @@ func _ready() -> void:
 			game_menu_launch_option = "-defaultmenu "
 		OS.shell_open("steam://run/546560// -novr +vr_enable_fake_vr 1 -condebug " + game_menu_launch_option + custom_launch_options.text + " -window")
 		if mod_use_default_game_menu == false:
-			game_menu = GAME_MENU_SCENE.instantiate()
+			game_menu = load(GAME_MENU_PATH).instantiate()
 			game_menu.launcher = self
 			add_child(game_menu)
 			game_menu.visible = true
