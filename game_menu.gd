@@ -150,7 +150,7 @@ func _ready() -> void:
 					remapping_input = true
 					launcher.label_info.text = "Please press any key/button..."
 					always_on_top = false
-					OS.execute(launcher.launcher_helper_executable_name, ["focuslauncher"], [])
+					OS.create_process(launcher.launcher_helper_executable_name, ["focuslauncher"])
 					input_entered.connect(func(input: String):
 						hide()
 						always_on_top = true
@@ -169,6 +169,11 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# The menu can still have focus while the launcher is waiting for a binding.
+	if remapping_input:
+		set_input_as_handled()
+		launcher.capture_binding(event)
+		return
 	if event is InputEventMouseButton and event.is_pressed():
 		OS.execute(launcher.launcher_helper_executable_name, ["focusgame"], [])
 

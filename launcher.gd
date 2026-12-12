@@ -134,26 +134,31 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not game_menu:
+	if game_menu and game_menu.remapping_input:
+		capture_binding(event)
+
+
+func capture_binding(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
 		return
-	if event is InputEventKey and event.is_pressed() and game_menu.remapping_input:
-		var input := OS.get_keycode_string(event.keycode)
-		input = input.to_upper().replace(" ", "_")
-		if event.location == 2:
+	var input := ""
+	if event is InputEventKey:
+		input = OS.get_keycode_string(event.keycode).to_upper().replace(" ", "_")
+		if event.location == KEY_LOCATION_RIGHT:
 			input = "R" + input
-		game_menu.input_entered.emit(translate_key_name(input))
-		OS.execute(launcher_helper_executable_name, ["focusgame"], [])
-		label_info.text = ""
-	elif event is InputEventMouseButton and event.is_pressed() and game_menu.remapping_input:
-		var button_index: int = event.button_index
-		if button_index > 5:
-			button_index -= 4
-		elif button_index > 3:
-			return
-		var input := "MOUSE%s" % button_index
-		game_menu.input_entered.emit(input)
-		OS.execute(launcher_helper_executable_name, ["focusgame"], [])
-		label_info.text = ""
+		input = translate_key_name(input)
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT: input = "MOUSE1"
+			MOUSE_BUTTON_RIGHT: input = "MOUSE2"
+			MOUSE_BUTTON_MIDDLE: input = "MOUSE3"
+			MOUSE_BUTTON_XBUTTON1: input = "MOUSE4"
+			MOUSE_BUTTON_XBUTTON2: input = "MOUSE5"
+	if input.is_empty():
+		return
+	game_menu.input_entered.emit(input)
+	label_info.text = ""
+	OS.create_process(launcher_helper_executable_name, ["focusgame"])
 
 
 func _thread_helper() -> void:
