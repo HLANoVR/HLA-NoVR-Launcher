@@ -92,6 +92,7 @@ var selected_chapter: int
 var selected_addon: int
 var pause_menu_mode := false
 var addon_selected := false
+var log_position := 0
 
 
 # Called when the node enters the scene tree for the first time.
@@ -164,8 +165,11 @@ func _ready() -> void:
 	read_convars_file()
 	read_bindings_file()
 	read_save_cfg_file()
-	var thread := Thread.new()
-	thread.start(_thread_game_output)
+	var poll := Timer.new()
+	poll.wait_time = 0.05
+	poll.timeout.connect(_poll_game_output)
+	add_child(poll)
+	poll.start()
 
 
 func _input(event: InputEvent) -> void:
@@ -173,13 +177,22 @@ func _input(event: InputEvent) -> void:
 		OS.execute(launcher.launcher_helper_executable_name, ["focusgame"], [])
 
 
-func _thread_game_output() -> void:
-	var file := FileAccess.open(launcher.installation_path + "/game/hlvr/console.log", FileAccess.WRITE_READ)
-	var file_pos := 0
-	while true:
-		file.seek(file_pos)
-		var line = file.get_line()
-		file_pos = file.get_position()
+func _poll_game_output() -> void:
+	var file := FileAccess.open(launcher.installation_path + "/game/hlvr/console.log", FileAccess.READ)
+	if not file:
+		return
+	var end := file.get_length()
+	if end < log_position:
+		log_position = 0
+	file.seek(log_position)
+	# Bound work per tick and retry incomplete lines after the writer finishes.
+	for i in 256:
+		if log_position >= end:
+			break
+		var line := file.get_line()
+		if file.eof_reached():
+			break
+		log_position = file.get_position()
 		if not line.is_empty():
 			var command: PackedStringArray
 			if line.contains("CHostStateMgr::QueueNewRequest( Loading (") or line.contains("CHostStateMgr::QueueNewRequest( Restoring Save ("):
