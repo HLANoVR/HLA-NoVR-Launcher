@@ -134,12 +134,8 @@ func _ready() -> void:
 		)
 	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ)
 	if bindings:
-		while not bindings.eof_reached():
-			var line := bindings.get_line()
-			if line.is_empty():
-				break
-			line = line.replace(" ", "").replace("\"", "")
-			var binding := line.split("=")
+		for entry in binding_pattern().search_all(bindings.get_as_text()):
+			var binding := [entry.get_string(1), entry.get_string(2).trim_prefix('"').trim_suffix('"')]
 			if binding[0] not in ["MOUSE_SENSITIVITY",  "INVERT_MOUSE_X", "INVERT_MOUSE_Y", "FOV", "PAUSE", "MAIN_MENU"]:
 				var button := Button.new()
 				button.add_to_group(&"InputButton")
@@ -243,24 +239,29 @@ func send_game_script(content: String) -> void:
 		OS.execute(launcher.launcher_helper_executable_name, ["exec"], [])
 
 
+# Match only simple NoVR assignments. Preserve comments, whitespace and other Lua.
+func binding_pattern() -> RegEx:
+	return RegEx.create_from_string(r'(?m)^[ \t]*([A-Z_][A-Z_0-9]*)[ \t]*=[ \t]*("[^"\r\n]*"|true|false|-?[0-9]+(?:\.[0-9]+)?)[ \t]*(?:--[^\r\n]*)?\r?$')
+
+
 func write_to_bindings_file(key: String, value: Variant) -> void:
 	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ_WRITE)
-	if bindings:
-		var content: String
-		while not bindings.eof_reached():
-			var line := bindings.get_line()
-			if line.is_empty():
-				break
-			if line.begins_with(key):
-				var line_split := line.split("=")
-				if typeof(value) == TYPE_STRING:
-					value = "\"%s\"" % value
-				line = line_split[0] + "= %s" % value
-			content += line + "\n"
-		bindings.resize(0)
+	if not bindings:
+		return
+	var original := bindings.get_as_text()
+	var content := original
+	var matches := binding_pattern().search_all(original)
+	# Replace from the end so offsets in the original text stay valid.
+	matches.reverse()
+	for entry in matches:
+		if entry.get_string(1) == key:
+			var replacement := JSON.stringify(value) if value is String else str(value)
+			content = content.left(entry.get_start(2)) + replacement + content.substr(entry.get_end(2))
+	if content != original:
 		bindings.seek(0)
 		bindings.store_string(content)
-		bindings.close()
+		bindings.resize(bindings.get_position())
+	bindings.close()
 
 
 func write_to_save_cfg_file(key: String, value: Variant) -> void:
@@ -330,20 +331,18 @@ func read_convars_file() -> void:
 func read_bindings_file() -> void:
 	var bindings := FileAccess.open(launcher.installation_path + "/game/hlvr/scripts/vscripts/bindings.lua", FileAccess.READ)
 	if bindings:
-		var regex := RegEx.new()
-		regex.compile("(.*)=(.*)")
-		for result in regex.search_all(bindings.get_as_text()):
-			var key := result.get_string(1).strip_edges()
-			var value := result.get_string(2).strip_edges()
-			match key:
+		for result in binding_pattern().search_all(bindings.get_as_text()):
+			var value := result.get_string(2)
+			match result.get_string(1):
 				"MOUSE_SENSITIVITY":
-					slider_mouse_sensitivity.value = float(value)
+					slider_mouse_sensitivity.set_value_no_signal(float(value))
+					label_mouse_sensitivity.text = str(slider_mouse_sensitivity.value)
 				"INVERT_MOUSE_X":
-					if value == "true":
-						_on_button_invert_x_pressed()
+					invert_x = value == "true"
+					button_invert_x.text = "Horizontal Inverted: %s" % ("ON" if invert_x else "OFF")
 				"INVERT_MOUSE_Y":
-					if value == "true":
-						_on_button_invert_y_pressed()
+					invert_y = value == "true"
+					button_invert_y.text = "Vertical Inverted: %s" % ("ON" if invert_y else "OFF")
 
 
 func toggle_pause_menu():
