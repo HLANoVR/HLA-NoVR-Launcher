@@ -430,24 +430,47 @@ func _on_http_request_launcher_version_request_completed(result: int, response_c
 		launcher_ready.emit()
 
 
-func _on_http_request_launcher_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
-		accept_dialog.show()
-		launcher_ready.emit()
-		return
+func start_update_helper() -> int:
+	return OS.create_process(launcher_helper_executable_name, ["update"])
 
-	if body.size() < 100:
-		accept_dialog.dialog_text = "Launcher update file not found."
-		accept_dialog.show()
-		launcher_ready.emit()
-		return
 
-	var file := FileAccess.open("HLA-NoVR-Launcher-Linux.update" if os_platform_unix else "HLA-NoVR-Launcher.exe.update", FileAccess.WRITE)
+func stage_update(path: String, body: PackedByteArray) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return false
 	file.store_buffer(body)
+	file.flush()
+	var write_ok := file.get_error() == OK and file.get_length() == body.size()
+	file.close()
+	if not write_ok:
+		return false
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(body)
+	if FileAccess.get_sha256(path) != hash.finish().hex_encode():
+		return false
+	return start_update_helper() > 0
 
-	var pid = OS.create_process(launcher_helper_executable_name, ["update"])
-	get_tree().quit()
+
+func valid_update_response(result: int, code: int, body: PackedByteArray) -> bool:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or body.size() < 100:
+		return false
+	# Reject HTML responses even if a proxy returned HTTP 200.
+	if os_platform_unix:
+		return body.slice(0, 4) == PackedByteArray([0x7f, 0x45, 0x4c, 0x46])
+	return body.slice(0, 2) == PackedByteArray([0x4d, 0x5a])
+
+
+func _on_http_request_launcher_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+	timer_download_progress_launcher.stop()
+	progress_bar_download_launcher.hide()
+	var path := "HLA-NoVR-Launcher-Linux.update" if os_platform_unix else "HLA-NoVR-Launcher.exe.update"
+	if valid_update_response(result, response_code, body) and stage_update(path, body):
+		get_tree().quit()
+		return
+	accept_dialog.dialog_text = "Launcher update failed. Continuing with the current version."
+	accept_dialog.show()
+	launcher_ready.emit()
 
 
 func _on_http_request_mod_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
