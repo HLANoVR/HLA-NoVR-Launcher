@@ -191,8 +191,17 @@ func _thread_game_output() -> void:
 				receive_menu_command.bind(command).call_deferred()
 
 
+func save_path(relative: String) -> String:
+	# Proton can create lowercase save directories on case-sensitive filesystems.
+	var root := launcher.installation_path + "/game/hlvr/"
+	var lower := root + "save/" + relative
+	if FileAccess.file_exists(lower) or DirAccess.dir_exists_absolute(lower):
+		return lower
+	return root + "SAVE/" + relative
+
+
 func retrieve_save_files(slot: String) -> void:
-	var dir = DirAccess.open(launcher.installation_path + "/game/hlvr/SAVE/" + slot)
+	var dir := DirAccess.open(save_path(slot))
 	for button: Button in vbox_load_game_slot_buttons.get_children():
 		button.queue_free()
 	if dir:
@@ -263,41 +272,42 @@ func write_to_bindings_file(key: String, value: Variant) -> void:
 		bindings.close()
 
 
+func save_setting_pattern() -> RegEx:
+	return RegEx.create_from_string(r'(?m)^[ \t]*"(setting\.(?:skill|commentary))"[ \t]+"([0-9]+)"')
+
+
 func write_to_save_cfg_file(key: String, value: Variant) -> void:
-	var save_cfg := FileAccess.open(launcher.installation_path + "/game/hlvr/SAVE/personal.cfg", FileAccess.READ_WRITE)
-	if save_cfg:
-		var content: String
-		while not save_cfg.eof_reached():
-			var line := save_cfg.get_line()
-			if line.is_empty():
-				break
-			if line.contains(key):
-				var regex := RegEx.new()
-				regex.compile("(.*)\".*\"")
-				var result := regex.search(line)
-				line = result.get_string(1) + "\"%s\"" % value
-			content += line + "\n"
-		save_cfg.resize(0)
+	var save_cfg := FileAccess.open(save_path("personal.cfg"), FileAccess.READ_WRITE)
+	if not save_cfg:
+		return
+	var original := save_cfg.get_as_text()
+	var content := original
+	var matches := save_setting_pattern().search_all(original)
+	matches.reverse()
+	for entry in matches:
+		if entry.get_string(1) == key:
+			content = content.left(entry.get_start(2)) + str(value) + content.substr(entry.get_end(2))
+	if content != original:
 		save_cfg.seek(0)
 		save_cfg.store_string(content)
-		save_cfg.close()
+		save_cfg.resize(save_cfg.get_position())
+	save_cfg.close()
 
 
 func read_save_cfg_file() -> void:
-	var save_cfg := FileAccess.open(launcher.installation_path + "/game/hlvr/SAVE/personal.cfg", FileAccess.READ)
-	if save_cfg:
-		var regex := RegEx.new()
-		regex.compile("\"(.*)\"[ \t]*\"(.*)\"")
-		for result in regex.search_all(save_cfg.get_as_text()):
-			var key := result.get_string(1)
-			var value := result.get_string(2)
-			match key:
-				"setting.skill":
-					for i in (int(value) + 2) % 4:
-						_on_button_difficulty_pressed()
-				"setting.commentary":
-					if value == "1":
-						_on_button_dev_commentary_pressed()
+	var save_cfg := FileAccess.open(save_path("personal.cfg"), FileAccess.READ)
+	if not save_cfg:
+		return
+	for entry in save_setting_pattern().search_all(save_cfg.get_as_text()):
+		var value := entry.get_string(2).to_int()
+		match entry.get_string(1):
+			"setting.skill":
+				if value in range(4):
+					difficulty = value
+					update_difficulty_label()
+			"setting.commentary":
+				dev_commentary = value == 1
+				update_commentary_label()
 
 
 func read_convars_file() -> void:
@@ -383,14 +393,22 @@ func _on_button_quit_game_pressed() -> void:
 
 func _on_button_difficulty_pressed() -> void:
 	difficulty = (difficulty + 1) % 4
-	button_difficulty.text = "Difficulty: %s" % ["Story", "Easy", "Normal", "Hard"][difficulty]
+	update_difficulty_label()
 	write_to_save_cfg_file("setting.skill", difficulty)
+
+
+func update_difficulty_label() -> void:
+	button_difficulty.text = "Difficulty: %s" % ["Story", "Easy", "Normal", "Hard"][difficulty]
 
 
 func _on_button_dev_commentary_pressed() -> void:
 	dev_commentary = not dev_commentary
-	button_dev_commentary.text = "Developer Commentary: %s" % ("ON" if dev_commentary else "OFF")
+	update_commentary_label()
 	write_to_save_cfg_file("setting.commentary", int(dev_commentary))
+
+
+func update_commentary_label() -> void:
+	button_dev_commentary.text = "Developer Commentary: %s" % ("ON" if dev_commentary else "OFF")
 
 
 func _on_slider_mouse_sensitivity_value_changed(value: float) -> void:
