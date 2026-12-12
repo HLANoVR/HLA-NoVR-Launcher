@@ -62,6 +62,12 @@ func _ready() -> void:
 	if os_platform_unix:
 		launcher_helper_executable_name = "./HLA-NoVR-Launcher-Helper-Linux"
 
+	if os_name == "Linux":
+		file_dialog_installation.use_native_dialog = false
+		file_dialog_installation.access = FileDialog.ACCESS_FILESYSTEM
+		file_dialog_installation.show_hidden_files = true
+		file_dialog_installation.current_dir = OS.get_environment("HOME")
+
 	file_dialog_installation.dir_selected.connect(file_dialog_installation_closed.emit)
 	file_dialog_installation.canceled.connect(file_dialog_installation_closed.emit)
 
