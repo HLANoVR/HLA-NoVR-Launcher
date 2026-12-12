@@ -195,6 +195,8 @@ func _thread_install_mod() -> void:
 	for path in reader.get_files():
 		var bytes := reader.read_file(path)
 		var target_path := installation_path + path.lstrip("HLA-NoVR-" + mod_branch.text)
+		if target_path.ends_with("/game/hlvr/scripts/vscripts/bindings.lua") and FileAccess.file_exists(target_path):
+			continue
 		if target_path.ends_with("/"):
 			DirAccess.make_dir_recursive_absolute(target_path)
 		else:
