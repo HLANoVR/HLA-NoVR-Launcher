@@ -93,10 +93,17 @@ func _ready() -> void:
 		var game_menu_launch_option := "+hlvr_main_menu_delay 999999 +hlvr_main_menu_delay_with_intro 999999 +hlvr_main_menu_delay_with_intro_and_saves 999999 "
 		if mod_use_default_game_menu:
 			game_menu_launch_option = "-defaultmenu "
+		var log_start := 0
+		if not mod_use_default_game_menu:
+			var log_file := FileAccess.open(installation_path + "/game/hlvr/console.log", FileAccess.READ)
+			if log_file:
+				log_start = log_file.get_length()
+				log_file.close()
 		OS.shell_open("steam://run/546560// -novr +vr_enable_fake_vr 1 -condebug " + game_menu_launch_option + custom_launch_options.text + " -window")
 		if mod_use_default_game_menu == false:
 			game_menu = GAME_MENU_SCENE.instantiate()
 			game_menu.launcher = self
+			game_menu.log_position = log_start
 			add_child(game_menu)
 			game_menu.visible = true
 			var thread = Thread.new()
