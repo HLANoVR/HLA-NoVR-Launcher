@@ -206,7 +206,7 @@ func retrieve_save_files(slot: String) -> void:
 					button.text = save_name.capitalize()
 					vbox_load_game_slot_buttons.add_child(button)
 					button.pressed.connect(func():
-						send_game_command("load %s" % save_name)
+						load_saved_game(save_name)
 					)
 			file_name = dir.get_next()
 
@@ -229,6 +229,11 @@ func receive_menu_command(command: PackedStringArray) -> void:
 		visible = false
 	elif command[0] == "give_achievement":
 		OS.execute("SAM.Game" if launcher.os_platform_unix else "SAM.Game.exe", ["546560", command[1]], [])
+
+
+func load_saved_game(save_name: String) -> void:
+	# Match NoVR's F9 reset in one dispatch. Separate calls overwrite main_menu_exec.lua.
+	send_game_command("vr_enable_fake_vr 0;vr_enable_fake_vr 0;load %s" % save_name)
 
 
 func send_game_command(command: String) -> void:
@@ -368,7 +373,7 @@ func _on_button_continue_pressed() -> void:
 		toggle_pause_menu()
 	else:
 		# TODO: Implement proper loading system
-		send_game_command("load quick")
+		load_saved_game("quick")
 
 
 func _on_button_start_new_game_pressed() -> void:
