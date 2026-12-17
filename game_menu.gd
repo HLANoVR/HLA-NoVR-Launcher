@@ -110,13 +110,16 @@ func _ready() -> void:
 			if addon_selected == false:
 				send_game_command("save_set_subdirectory s%s;addon_play %s" % [button.get_index(), CHAPTER_MAPS[selected_chapter]])
 			else:
+				# The helper reads one shared script. Keep the entire launch in one write.
+				var ids: String = ADDON_WORKSHOP_IDS[selected_addon]
+				var commands := PackedStringArray()
 				if ADDON_MAPS[selected_addon] == "01_intro":
-					var levitation_workshop_ids = ADDON_WORKSHOP_IDS[selected_addon].split(",") # Levitation startup fix
-					for levitation_id in levitation_workshop_ids:
-						send_game_command("addon_disable %s" % levitation_id) 
-					#await get_tree().create_timer(1).timeout
-				send_game_command("addon_enable %s" % ADDON_WORKSHOP_IDS[selected_addon])
-				send_game_command("save_set_subdirectory s%s;addon_play %s" % [button.get_index(), ADDON_MAPS[selected_addon]])
+					for id in ids.split(","):
+						commands.append("addon_disable %s" % id)
+				commands.append("addon_enable %s" % ids)
+				commands.append("save_set_subdirectory s%s" % button.get_index())
+				commands.append("addon_play %s" % ADDON_MAPS[selected_addon])
+				send_game_command(";".join(commands))
 		)
 	for button: Button in vbox_select_chapter_buttons.get_children():
 		button.pressed.connect(func():
