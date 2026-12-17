@@ -327,15 +327,7 @@ func _on_button_play_pressed() -> void:
 		mod_ready_to_play.emit()
 		return
 
-	# Get local mod version
-	var local_version := installation_path + "/game/hlvr/scripts/vscripts/version.lua"
-	var file = FileAccess.open(local_version, FileAccess.READ)
-	local_version_content = ""
-	mod_needs_install = false
-	if file == null or check_box_force_mod_reinstall.button_pressed:
-		mod_needs_install = true
-	else:
-		local_version_content = file.get_as_text()
+	_read_local_mod_version()
 
 	# Request newest mod version
 	var newest_version := "https://raw.githubusercontent.com/" + GITHUB_USER + "/HLA-NoVR/" + mod_branch.text + "/game/hlvr/scripts/vscripts/version.lua"
@@ -343,6 +335,23 @@ func _on_button_play_pressed() -> void:
 	if error != OK:
 		accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error
 		accept_dialog.show()
+
+
+func _read_local_mod_version() -> void:
+	# A version file can survive a partial install or manual removal.
+	mod_needs_install = true
+	local_version_content = ""
+	if check_box_force_mod_reinstall.button_pressed:
+		return
+	var game := installation_path.path_join("game")
+	for path in ["novr/pak01_dir.vpk", "hlvr/scripts/vscripts/novr.lua"]:
+		var required := FileAccess.open(game.path_join(path), FileAccess.READ)
+		if not required or required.get_length() == 0:
+			return
+	var version := FileAccess.open(game.path_join("hlvr/scripts/vscripts/version.lua"), FileAccess.READ)
+	if version:
+		local_version_content = version.get_as_text()
+		mod_needs_install = local_version_content.strip_edges().is_empty()
 
 
 func verify_installation_path(dir: String) -> bool:
