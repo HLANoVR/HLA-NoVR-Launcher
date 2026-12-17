@@ -168,14 +168,23 @@ func _thread_helper() -> void:
 	var escape := 0
 	while true:
 		var line := file.get_line()
-		if not line.is_empty():
+		if line.is_empty():
+			if not OS.is_process_running(pid):
+				pid = 0
+				accept_dialog.set_deferred(&"dialog_text", "Launcher Helper stopped unexpectedly. Close the game and retry with Default menu enabled.")
+				accept_dialog.show.call_deferred()
+				return
+			OS.delay_msec(10)
+		else:
 			var command = line.split(":")
-			if command[0] == "geometry":
+			if command[0] == "geometry" and command.size() == 5:
 				for i in 4:
 					geometry[i] = command[i+1]
 			elif command[0] == "exit":
-				get_tree().quit()
-			elif command[0] == "escape":
+				pid = 0
+				_helper_quit.call_deferred()
+				return
+			elif command[0] == "escape" and command.size() == 2:
 				var new_escape := int(command[1])
 				if escape != new_escape:
 					escape = new_escape
@@ -183,6 +192,10 @@ func _thread_helper() -> void:
 						game_menu.toggle_pause_menu.call_deferred()
 			else:
 				print(command)
+
+
+func _helper_quit() -> void:
+	get_tree().quit()
 
 
 func _thread_install_mod() -> void:
