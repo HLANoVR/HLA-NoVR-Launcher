@@ -331,6 +331,7 @@ func _on_button_play_pressed() -> void:
 	var local_version := installation_path + "/game/hlvr/scripts/vscripts/version.lua"
 	var file = FileAccess.open(local_version, FileAccess.READ)
 	local_version_content = ""
+	mod_needs_install = false
 	if file == null or check_box_force_mod_reinstall.button_pressed:
 		mod_needs_install = true
 	else:
@@ -359,9 +360,29 @@ func _on_button_mute_pressed() -> void:
 	background_video.volume = 0 if mute.button_pressed else 1
 
 
-func _on_http_request_launcher_helper_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+func request_failure(stage: String, result: int, code: int) -> String:
+	if result == HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+		return "%s failed (TLS handshake). Check your clock and network connection, then retry." % stage
+	if result == HTTPRequest.RESULT_TIMEOUT:
+		return "%s timed out. Please retry." % stage
 	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
+		return "%s failed (network result %s)." % [stage, result]
+	if code == 200:
+		return "%s returned an empty response. Please retry." % stage
+	return "%s failed (HTTP %s)." % [stage, code]
+
+
+func reset_mod_download() -> void:
+	timer_download_progress_mod.stop()
+	progress_bar_download_mod.hide()
+	button_play.text = "Play"
+	button_play.disabled = false
+	mod_branch.editable = true
+
+
+func _on_http_request_launcher_helper_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		accept_dialog.dialog_text = request_failure("Helper download", result, response_code)
 		accept_dialog.show()
 		await check_for_helper()
 		return
@@ -400,8 +421,8 @@ func _on_http_request_launcher_helper_request_completed(result: int, response_co
 
 
 func _on_http_request_launcher_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		accept_dialog.dialog_text = request_failure("Launcher version check", result, response_code)
 		accept_dialog.show()
 		launcher_ready.emit()
 		return
@@ -431,8 +452,8 @@ func _on_http_request_launcher_version_request_completed(result: int, response_c
 
 
 func _on_http_request_launcher_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		accept_dialog.dialog_text = request_failure("Launcher download", result, response_code)
 		accept_dialog.show()
 		launcher_ready.emit()
 		return
@@ -451,8 +472,9 @@ func _on_http_request_launcher_request_completed(result: int, response_code: int
 
 
 func _on_http_request_mod_version_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
+		reset_mod_download()
+		accept_dialog.dialog_text = request_failure("Mod version check", result, response_code)
 		accept_dialog.show()
 		if not mod_needs_install:
 			mod_ready_to_play.emit()
@@ -470,6 +492,7 @@ func _on_http_request_mod_version_request_completed(result: int, response_code: 
 			timer_download_progress_mod.start()
 			var error = http_request_mod.request(mod)
 			if error != OK:
+				reset_mod_download()
 				accept_dialog.dialog_text = "An error (%s) occurred while creating the HTTP request." % error
 				accept_dialog.show()
 	elif not mod_needs_install:
@@ -477,8 +500,9 @@ func _on_http_request_mod_version_request_completed(result: int, response_code: 
 
 
 func _on_http_request_mod_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS:
-		accept_dialog.dialog_text = "An error (%s) occurred in the HTTP request." % result
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
+		reset_mod_download()
+		accept_dialog.dialog_text = request_failure("Mod download", result, response_code)
 		accept_dialog.show()
 		return
 
