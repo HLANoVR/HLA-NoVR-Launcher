@@ -34,8 +34,8 @@ const VALID_BRANCHES = ["main", "mods", "steam_deck", "next", "previous_release"
 @onready var label_info: Label = $LabelInfo
 @onready var content: Control = $Content
 @onready var label_version: Label = $Content/LabelVersion
-@onready var check_box_force_mod_reinstall: CheckBox = $Content/VBoxContainer2/CheckBoxForceModReinstall
-@onready var check_box_default_game_menu: CheckBox = $Content/VBoxContainer2/CheckBoxForceModReinstall/CheckBoxDefaultMenu
+@onready var check_box_force_mod_reinstall: CheckBox = $Content/VBoxContainer2/InstallOptions/CheckBoxForceModReinstall
+@onready var check_box_default_game_menu: CheckBox = $Content/VBoxContainer2/InstallOptions/CheckBoxDefaultMenu
 
 var game_menu: GameMenu
 var geometry: PackedStringArray
@@ -103,9 +103,7 @@ func _ready() -> void:
 			thread.start(_thread_helper)
 		background_video.stop()
 		content.visible = false
-		label_info.text = "Please confirm the launch of the game on Steam.
-		If you accidentally canceled it or encounter any problems,
-		close the game and restart this launcher."
+		label_info.text = "Confirm the game launch in Steam. If it fails, close the game and restart the launcher."
 		label_info.visible = true
 		if mod_use_default_game_menu:
 			await get_tree().create_timer(14).timeout

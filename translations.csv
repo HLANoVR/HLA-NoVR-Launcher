@@ -25,3 +25,16 @@ ZOOM,Zoom,Zoom,Увеличение
 USE_HEALTHPEN,Use Health Pen,Gesundheitsstift Benutzen,Использовать шприц со здоровьем
 DROP_ITEM,Drop Item,Gegenstand Fallen Lassen,Бросить
 UNEQUIP_WEARABLE,Unequip Wearable,Tragbares Fallen Lassen,Скинуть вещь
+Play,Play,Spielen,Играть
+Quit,Quit,Beenden,Выход
+Force mod reinstall,Force mod reinstall,Mod neu installieren,Переустановить мод
+Default menu,Default menu,Standardmenü,Обычное меню
+Mod branch:,Mod branch:,Mod-Branch:,Ветка мода:
+Custom launch options:,Custom launch options:,Eigene Startoptionen:,Параметры запуска:
+Updating...,Updating...,Suche nach Updates …,Проверка обновлений…
+Downloading...,Downloading...,Lade herunter …,Загрузка…
+Installing...,Installing...,Installiere …,Установка…
+Error,Error,Fehler,Ошибка
+Select Current Folder,Select Current Folder,Diesen Ordner wählen,Выбрать эту папку
+"Select the ""Half-Life Alyx"" folder (in the location where Steam installed the game)","Select the ""Half-Life Alyx"" folder (in the location where Steam installed the game)",Spielordner „Half-Life Alyx“ in der Steam-Bibliothek wählen,Выберите папку Half-Life Alyx в библиотеке Steam
+"Confirm the game launch in Steam. If it fails, close the game and restart the launcher.","Confirm the game launch in Steam. If it fails, close the game and restart the launcher.","Bestätige den Spielstart in Steam. Falls der Start fehlschlägt, schließe das Spiel und starte den Launcher neu.",Подтвердите запуск в Steam. При ошибке закройте игру и перезапустите лаунчер.
