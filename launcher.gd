@@ -295,10 +295,10 @@ func translate_key_name(input: String) -> String:
 		"DELETE": return "DEL"
 		"INSERT": return "INS"
 		"PAGEUP": return "PGUP"
-		"PAGEDOWN": return "PGDOWN"
+		"PAGEDOWN": return "PGDN"
 		"KP_ADD": return "KP_PLUS"
 		"KP_SUBTRACT": return "KP_MINUS"
-		"KP_DIVIDE": return "KP_SLASH"
+		"KP_PERIOD": return "KP_DEL"
 	return input
 
 
