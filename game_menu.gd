@@ -102,7 +102,6 @@ func _ready() -> void:
 			vbox_games.hide()
 			var slot := button.get_index()
 			label_game_slot_title.text = label_game_slot_title.text.left(-1) + str(slot)
-			send_game_command("save_set_subdirectory s%s" % slot)
 			retrieve_save_files("s%s" % slot)
 		)
 	for button: Button in vbox_start_new_game_slot_buttons.get_children():
@@ -206,7 +205,7 @@ func retrieve_save_files(slot: String) -> void:
 					button.text = save_name.capitalize()
 					vbox_load_game_slot_buttons.add_child(button)
 					button.pressed.connect(func():
-						load_saved_game(save_name)
+						load_saved_game(save_name, slot)
 					)
 			file_name = dir.get_next()
 
@@ -231,9 +230,11 @@ func receive_menu_command(command: PackedStringArray) -> void:
 		OS.execute("SAM.Game" if launcher.os_platform_unix else "SAM.Game.exe", ["546560", command[1]], [])
 
 
-func load_saved_game(save_name: String) -> void:
+func load_saved_game(save_name: String, slot := "") -> void:
 	# Match NoVR's F9 reset in one dispatch. Separate calls overwrite main_menu_exec.lua.
-	send_game_command("vr_enable_fake_vr 0;vr_enable_fake_vr 0;load %s" % save_name)
+	# Browsing a folder must not change the active campaign. Continue keeps its current slot.
+	var prefix := "" if slot.is_empty() else "save_set_subdirectory %s;" % slot
+	send_game_command(prefix + "vr_enable_fake_vr 0;vr_enable_fake_vr 0;load %s" % save_name)
 
 
 func send_game_command(command: String) -> void:
